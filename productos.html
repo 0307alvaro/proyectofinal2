@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Inventario PRO</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        body{background:#f4f6f9;}
+        .sidebar{width:250px;height:100vh;position:fixed;background:#1f2937;color:white;padding-top:20px;}
+        .sidebar a{display:block;padding:14px;color:#cbd5e1;text-decoration:none;}
+        .sidebar a:hover{background:#374151;color:white;}
+        .main{margin-left:250px;padding:20px;}
+        .card-box{background:white;padding:20px;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,0.05);}
+        .stock-bajo{color:#dc2626;font-weight:bold;}
+        .stock-normal{color:#16a34a;font-weight:bold;}
+        .badge-stock{background:#f1f5f9;padding:4px 10px;border-radius:6px;font-weight:bold;}
+    </style>
+</head>
+<body>
+<script>if(localStorage.getItem("autenticado")!=="true"){window.location.href="login.html";}</script>
+
+<div class="sidebar">
+    <h4 class="text-center mb-3">Mi Sistema</h4>
+    <a href="index.html"><i class="bi bi-house"></i> Dashboard</a>
+    <a href="ventas.html"><i class="bi bi-cart"></i> Ventas</a>
+    <a href="productos.html"><i class="bi bi-box-seam"></i> Productos</a>
+    <a href="reportes.html"><i class="bi bi-graph-up"></i> Reportes</a>
+    <a href="#" onclick="logout()" style="margin-top:20px;"><i class="bi bi-box-arrow-right"></i> Cerrar Sesión</a>
+</div>
+
+<div class="main">
+    <div class="d-flex justify-content-between mb-3">
+        <h4>Inventario PRO</h4>
+        <div>
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modalAgregar">➕ Agregar</button>
+            <button class="btn btn-danger" onclick="filtrarBajo()">Stock Bajo</button>
+            <button class="btn btn-dark" onclick="render()">Todos</button>
+        </div>
+    </div>
+
+    <div class="card-box mb-3">
+        <input class="form-control" id="buscador" placeholder="Buscar producto..." onkeyup="buscar()">
+    </div>
+
+    <div class="card-box">
+        <table class="table table-hover">
+            <thead><tr><th>Código</th><th>Producto</th><th>Precio</th><th>Stock</th><th>Estado</th><th>Acción</th></tr></thead>
+            <tbody id="tabla"></tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade" id="modalAgregar"><div class="modal-dialog"><div class="modal-content p-3"><h5>Agregar Producto</h5><input id="codA" class="form-control mb-2" placeholder="Código"><input id="nomA" class="form-control mb-2" placeholder="Nombre"><input id="preA" type="number" class="form-control mb-2" placeholder="Precio"><input id="stoA" type="number" class="form-control mb-3" placeholder="Stock"><button class="btn btn-success w-100 mb-2" onclick="agregarProducto()">Guardar</button></div></div></div>
+
+<div class="modal fade" id="modalStock"><div class="modal-dialog"><div class="modal-content p-3"><h5>Reponer Stock</h5><p><b>Producto:</b> <span id="nomStock"></span></p><label>Stock actual</label><input id="stockActual" class="form-control mb-2" disabled><label>Cantidad a reponer</label><input id="cantidadRep" type="number" class="form-control mb-3"><button class="btn btn-primary w-100" onclick="reponer()">Actualizar Stock</button></div></div></div>
+
+<script>
+    // Usamos 'inventario_v2' para ignorar cualquier dato viejo y corrupto
+    let productos = JSON.parse(localStorage.getItem('inventario_v2')) || [
+        {id:1,codigo:"P001",nombre:"Mouse Gamer",precio:80,stock:2},
+        {id:2,codigo:"P002",nombre:"Laptop ASUS",precio:3200,stock:10},
+        {id:3,codigo:"P003",nombre:"Teclado RGB",precio:120,stock:5},
+        {id:4,codigo:"P004",nombre:"Monitor Samsung",precio:900,stock:8},
+        {id:5,codigo:"P005",nombre:"Audífonos",precio:150,stock:20},
+        {id:6,codigo:"P006",nombre:"Case Gamer",precio:250,stock:7},
+        {id:7,codigo:"P007",nombre:"SSD 1TB",precio:300,stock:12},
+        {id:8,codigo:"P008",nombre:"RAM 16GB",precio:200,stock:10},
+        {id:9,codigo:"P009",nombre:"Fuente 650W",precio:180,stock:9},
+        {id:10,codigo:"P010",nombre:"Mouse Logitech",precio:90,stock:14}
+    ];
+
+    function guardar() {
+        localStorage.setItem('inventario_v2', JSON.stringify(productos));
+        render();
+    }
+
+    function render(lista = productos){
+        let tabla = document.getElementById("tabla");
+        tabla.innerHTML = "";
+        lista.forEach(p=>{
+            let estado = p.stock <= 5 ? `<span class="stock-bajo">Stock Bajo</span>` : `<span class="stock-normal">Disponible</span>`;
+            tabla.innerHTML += `<tr><td>${p.codigo}</td><td>${p.nombre}</td><td>S/${p.precio}</td><td><span class="badge-stock">${p.stock}</span></td><td>${estado}</td><td><button class="btn btn-warning btn-sm" onclick="abrirReponer(${p.id})">Reponer</button></td></tr>`;
+        });
+    }
+
+    function agregarProducto(){
+        productos.push({id:Date.now(),codigo:document.getElementById("codA").value,nombre:document.getElementById("nomA").value,precio:+document.getElementById("preA").value,stock:+document.getElementById("stoA").value});
+        guardar();
+        bootstrap.Modal.getInstance(document.getElementById("modalAgregar")).hide();
+    }
+
+    function abrirReponer(id){
+        let p = productos.find(x=>x.id===id);
+        window.idActual = id;
+        document.getElementById("nomStock").innerText = p.nombre;
+        document.getElementById("stockActual").value = p.stock;
+        document.getElementById("cantidadRep").value = "";
+        new bootstrap.Modal(document.getElementById("modalStock")).show();
+    }
+
+    function reponer(){
+        let cant = +document.getElementById("cantidadRep").value;
+        let p = productos.find(x => x.id === idActual);
+        p.stock += cant;
+        guardar();
+        bootstrap.Modal.getInstance(document.getElementById("modalStock")).hide();
+    }
+
+    function buscar(){
+        let t = document.getElementById("buscador").value.toLowerCase();
+        render(productos.filter(p => p.nombre.toLowerCase().includes(t) || p.codigo.toLowerCase().includes(t)));
+    }
+
+    function filtrarBajo(){ render(productos.filter(p => p.stock <= 5)); }
+    
+    function logout() {
+        localStorage.removeItem("autenticado");
+        window.location.href = "login.html";
+    }
+    
+    // Inicializar guardando la lista por primera vez
+    guardar(); 
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

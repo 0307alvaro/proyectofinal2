@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Reportes PRO</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <style>
+        body{background:#f4f6f9;font-family:Arial;}
+        .sidebar{width:250px;height:100vh;position:fixed;background:#1f2937;color:white;padding-top:20px;}
+        .sidebar a{display:block;padding:14px;color:#cbd5e1;text-decoration:none;}
+        .sidebar a:hover{background:#374151;color:white;}
+        .main{margin-left:250px;padding:20px;}
+        .card-box{background:white;padding:18px;border-radius:14px;box-shadow:0 2px 8px rgba(0,0,0,0.06);margin-bottom:15px;}
+        .kpi{padding:18px;border-radius:14px;color:white;margin-bottom:10px;text-align:center;}
+        .blue{background:#2563eb;} .green{background:#16a34a;} .orange{background:#f59e0b;}
+        .badge-soft{padding:5px 10px;border-radius:8px;font-size:13px;font-weight:bold;}
+        .sold{background:#dbeafe;color:#1e40af;} .profit{background:#dcfce7;color:#166534;}
+        .ticket-reporte { 
+            background: #fff; 
+            padding: 30px; 
+            border-radius: 12px; 
+            max-width: 380px; 
+            margin: 20px auto; 
+            border: 1px solid #e0e0e0; 
+            font-family: 'Courier New', monospace;
+            position: relative;
+        }
+        .ticket-reporte:before {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 8px;
+            background: linear-gradient(90deg, #4f46e5, #7c3aed);
+            border-radius: 12px 12px 0 0;
+        }
+        .ticket-header {
+            text-align: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px dashed #4f46e5;
+        }
+        .ticket-header h4 {
+            color: #1e293b;
+            font-weight: bold;
+            margin: 5px 0;
+            letter-spacing: 1px;
+        }
+        .ticket-header p {
+            margin: 3px 0;
+            color: #64748b;
+            font-size: 13px;
+        }
+        .ticket-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            font-size: 14px;
+        }
+        .ticket-info label {
+            color: #475569;
+            font-weight: bold;
+        }
+        .ticket-info span {
+            color: #1e293b;
+        }
+        .ticket-items {
+            margin: 15px 0;
+        }
+        .ticket-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px dotted #cbd5e1;
+            font-size: 14px;
+        }
+        .ticket-item:last-child {
+            border-bottom: none;
+        }
+        .ticket-total {
+            text-align: center;
+            padding: 20px 0;
+            border-top: 2px solid #4f46e5;
+            border-bottom: 2px solid #4f46e5;
+            margin: 15px 0;
+        }
+        .ticket-total h3 {
+            color: #4f46e5;
+            margin: 0;
+            font-weight: bold;
+        }
+        .ticket-barcode {
+            text-align: center;
+            margin: 15px 0;
+            letter-spacing: 5px;
+            font-size: 18px;
+            color: #1e293b;
+        }
+        .hide { display: none; }
+    </style>
+</head>
+<body>
+<script>if(localStorage.getItem("autenticado")!=="true"){window.location.href="login.html";}</script>
+
+<div class="sidebar">
+    <h4 class="text-center mb-3">Mi Sistema</h4>
+    <a href="index.html"><i class="bi bi-house"></i> Dashboard</a>
+    <a href="ventas.html"><i class="bi bi-cart"></i> Ventas</a>
+    <a href="productos.html"><i class="bi bi-box"></i> Productos</a>
+    <a href="reportes.html"><i class="bi bi-graph-up"></i> Reportes</a>
+    <a href="#" onclick="logout()" style="margin-top:20px;"><i class="bi bi-box-arrow-right"></i> Cerrar Sesión</a>
+</div>
+
+<div class="main">
+    <h4>📊 Reportes PRO</h4>
+
+    <div class="card-box">
+        <h5>Filtrar ventas</h5>
+        <div class="d-flex gap-2 mb-3 flex-wrap">
+            <button class="btn btn-outline-primary" onclick="filtrar('todas')">Todas</button>
+            <button class="btn btn-primary" onclick="filtrar('hoy')">Hoy</button>
+            <button class="btn btn-outline-primary" onclick="filtrar('semana')">Semana</button>
+            <button class="btn btn-outline-primary" onclick="filtrar('mes')">Mes</button>
+            <button class="btn btn-secondary" onclick="document.getElementById('boxFechas').style.display='flex'">Rango</button>
+        </div>
+        <div id="boxFechas" class="row" style="display:none;">
+            <div class="col-md-5"><input type="date" id="desde" class="form-control"></div>
+            <div class="col-md-5"><input type="date" id="hasta" class="form-control"></div>
+            <div class="col-md-2"><button class="btn btn-success w-100" onclick="filtrar('rango')">Consultar</button></div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-4"><div class="kpi blue"><h6>Total Ventas</h6><h3 id="kpiTotal">S/0</h3></div></div>
+        <div class="col-md-4"><div class="kpi green"><h6>Transacciones</h6><h3 id="kpiCount">0</h3></div></div>
+        <div class="col-md-4"><div class="kpi orange"><h6>Promedio</h6><h3 id="kpiProm">S/0</h3></div></div>
+    </div>
+
+    <div class="card-box mt-3">
+        <h5>📋 Ventas filtradas</h5>
+        <table class="table table-hover">
+            <thead><tr><th>Fecha</th><th>Cliente</th><th>Total</th><th>Acción</th></tr></thead>
+            <tbody id="tabla"></tbody>
+        </table>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card-box">
+                <h5>🔥 Más vendidos</h5>
+                <table class="table" id="tablaVendidos"></table>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card-box">
+                <h5>💰 Más rentables</h5>
+                <table class="table" id="tablaRentables"></table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalDetalle">
+    <div class="modal-dialog"><div class="modal-content"><div class="modal-header"><h5 class="modal-title">Detalle de Venta</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body" id="contenidoDetalle"></div>
+    <div class="modal-footer"><button class="btn btn-secondary" onclick="imprimirDetalle()">🖨️ Imprimir</button></div>
+    </div></div>
+</div>
+
+<script>
+    const ventas = JSON.parse(localStorage.getItem('ventas') || '[]');
+
+    function filtrar(modo) {
+        let res = ventas;
+        const hoy = new Date().toISOString().split('T')[0];
+        const ahora = new Date();
+
+        if(modo === 'hoy') {
+            res = ventas.filter(v => v.fecha === hoy);
+        } else if(modo === 'semana') {
+            let unaSemanaAtras = new Date();
+            unaSemanaAtras.setDate(ahora.getDate() - 7);
+            res = ventas.filter(v => new Date(v.fecha) >= unaSemanaAtras);
+        } else if(modo === 'mes') {
+            res = ventas.filter(v => v.fecha.substring(0, 7) === hoy.substring(0, 7));
+        } else if(modo === 'rango') {
+            let d1 = document.getElementById("desde").value;
+            let d2 = document.getElementById("hasta").value;
+            res = ventas.filter(v => v.fecha >= d1 && v.fecha <= d2);
+        }
+
+        renderTabla(res);
+        actualizarKPIs(res);
+        generarResumenes(res);
+    }
+
+    function renderTabla(datos) {
+        const tabla = document.getElementById("tabla");
+        tabla.innerHTML = "";
+        datos.slice().reverse().forEach((v) => {
+            let originalIndex = ventas.indexOf(v);
+            tabla.innerHTML += `<tr><td>${v.fecha}</td><td>${v.cliente}</td><td>S/${v.total.toFixed(2)}</td>
+            <td><button class="btn btn-sm btn-info" onclick="verDetalle(${originalIndex})">Ver</button></td></tr>`;
+        });
+    }
+
+    function actualizarKPIs(datos) {
+        let total = datos.reduce((a,b) => a + Number(b.total), 0);
+        document.getElementById("kpiTotal").innerText = "S/" + total.toFixed(2);
+        document.getElementById("kpiCount").innerText = datos.length;
+        document.getElementById("kpiProm").innerText = datos.length ? "S/" + (total/datos.length).toFixed(2) : "S/0";
+    }
+
+    function generarResumenes(datos) {
+        let stats = {};
+        datos.forEach(v => {
+            if (v.productos) {
+                v.productos.forEach(p => {
+                    if(!stats[p.p]) stats[p.p] = {cant: 0, total: 0};
+                    stats[p.p].cant += p.c;
+                    stats[p.p].total += (p.pr * p.c);
+                });
+            }
+        });
+
+        let arr = Object.keys(stats).map(k => ({nombre: k, ...stats[k]}));
+        
+        document.getElementById("tablaVendidos").innerHTML = arr.sort((a,b)=>b.cant-a.cant).map(x => `<tr><td>${x.nombre}</td><td><span class="badge-soft sold">${x.cant} unids</span></td></tr>`).join('');
+        document.getElementById("tablaRentables").innerHTML = arr.sort((a,b)=>b.total-a.total).map(x => `<tr><td>${x.nombre}</td><td><span class="badge-soft profit">S/${x.total.toFixed(2)}</span></td></tr>`).join('');
+    }
+
+    function verDetalle(index) {
+        const v = ventas[index];
+        let html = `
+        <div class="ticket-reporte">
+            <div class="ticket-header">
+                <h4>🛒 TIENDA TECNOLOGICA XYZ</h4>
+                <p>RUC: 20123456789</p>
+                <p><i class="bi bi-geo-alt"></i> Av. Siempre Viva 123 - Lima</p>
+            </div>
+            <div class="ticket-info"><label>Cliente:</label><span>${v.cliente}</span></div>
+            <div class="ticket-info"><label>Fecha:</label><span>${v.fecha}</span></div>
+            <div class="ticket-info"><label>Hora:</label><span>${new Date().toLocaleTimeString()}</span></div>
+            <hr>
+            <div class="ticket-items">${v.productos ? v.productos.map(p => `<div class="ticket-item"><span>${p.p} x${p.c}</span><span>S/${(p.pr*p.c).toFixed(2)}</span></div>`).join('') : '<p>Sin detalle</p>'}</div>
+            <div class="ticket-total"><h3>TOTAL: S/${v.total.toFixed(2)}</h3></div>
+            <div class="ticket-barcode">█▀▀▄▄▀█▄▀▄▀▄█▄▀▄█▀</div>
+            <div style="text-align:center;font-size:12px;color:#64748b;margin-top:15px;">
+                <p><i class="bi bi-check-circle"></i> ¡Gracias por su compra!</p>
+                <p>Ticket #: ${index + 1000}</p>
+            </div>
+        </div>`;
+        document.getElementById("contenidoDetalle").innerHTML = html;
+        new bootstrap.Modal(document.getElementById('modalDetalle')).show();
+    }
+
+    function imprimirDetalle() {
+        const modal = document.getElementById('modalDetalle');
+        const ticket = modal.querySelector('.ticket-reporte');
+        if (ticket) {
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(`
+                <html><head><title>Ticket</title>
+                <style>
+                    body{margin:0;padding:20px;font-family:'Courier New',monospace;background:white;}
+                    .ticket-reporte{width:380px;margin:0 auto;padding:30px;border:1px solid #e0e0e0;border-radius:12px;}
+                    .ticket-header{text-align:center;margin-bottom:20px;padding-bottom:15px;border-bottom:2px dashed #4f46e5;}
+                    .ticket-header h4{color:#1e293b;font-weight:bold;margin:5px 0;}
+                    .ticket-header p{margin:3px 0;color:#64748b;font-size:13px;}
+                    .ticket-info{display:flex;justify-content:space-between;margin-bottom:15px;font-size:14px;}
+                    .ticket-info label{color:#475569;font-weight:bold;}
+                    .ticket-info span{color:#1e293b;}
+                    .ticket-items{margin:15px 0;}
+                    .ticket-item{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dotted #cbd5e1;font-size:14px;}
+                    .ticket-item:last-child{border-bottom:none;}
+                    .ticket-total{text-align:center;padding:20px 0;border-top:2px solid #4f46e5;border-bottom:2px solid #4f46e5;margin:15px 0;}
+                    .ticket-total h3{color:#4f46e5;margin:0;font-weight:bold;}
+                    .ticket-barcode{text-align:center;margin:15px 0;letter-spacing:5px;font-size:18px;color:#1e293b;}
+                </style>
+                </head><body>${ticket.outerHTML}<script>window.onload = function() { window.print(); }<\/script></body></html>
+            `);
+            printWindow.document.close();
+        }
+    }
+
+    // Filtrar por Hoy al cargar la página
+    filtrar('hoy');
+
+    function logout() {
+        localStorage.removeItem("autenticado");
+        window.location.href = "login.html";
+    }
+</script>
+</body>
+</html>
